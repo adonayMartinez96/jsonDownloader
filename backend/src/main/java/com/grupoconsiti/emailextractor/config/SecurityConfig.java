@@ -96,12 +96,14 @@ public class SecurityConfig {
         }
 
         @Override
-        protected void doFilter(HttpServletRequest request,
+        public void doFilter(jakarta.servlet.ServletRequest request,
                                 jakarta.servlet.ServletResponse response,
                                 jakarta.servlet.FilterChain chain)
                 throws java.io.IOException, jakarta.servlet.ServletException {
-
-            String requestApiKey = request.getHeader("X-API-KEY");
+            
+            HttpServletRequest httpRequest = (HttpServletRequest) request;
+            
+            String requestApiKey = httpRequest.getHeader("X-API-KEY");
 
             // If API key is provided and valid, skip basic auth
             if (requestApiKey != null && requestApiKey.equals(apiKey)) {
