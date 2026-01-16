@@ -1,0 +1,46 @@
+server:
+  port: 8080
+
+spring:
+  jackson:
+    serialization:
+      indent-output: true
+
+# Email IMAP Configuration (Development)
+email:
+  imap:
+    host: imap.gmail.com
+    port: 993
+    username: your-email@gmail.com
+    password: your-app-password
+    folder: INBOX
+    ssl-enabled: true
+    connection-timeout: 15000
+    timeout: 15000
+
+# API Security Configuration (Development)
+api:
+  security:
+    username: admin
+    password: admin123
+    api-key: dev-api-key-12345
+    enabled: true
+
+# CORS Configuration (Development - Allow all)
+cors:
+  allowed-origins: "*"
+  allowed-methods: "GET,POST,PUT,DELETE,OPTIONS"
+  allowed-headers: "*"
+  allow-credentials: true
+  max-age: 3600
+
+# Logging Configuration (Development)
+logging:
+  level:
+    root: INFO
+    com.grupoconsiti.emailextractor: DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    jakarta.mail: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
