@@ -45,8 +45,7 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
-                .csrf(csrf -> csrf.disable())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+                .csrf(csrf -> csrf.disable());
 
         if (securityEnabled) {
             http
@@ -56,12 +55,22 @@ public class SecurityConfig {
                                     "/swagger-ui/**",
                                     "/swagger-ui.html",
                                     "/v3/api-docs/**",
-                                    "/api/v1/health"
+                                    "/api/v1/health",
+                                    "/login.html",
+                                    "/dashboard.html",
+                                    "/diagnostico.html",
+                                    "/oauth2/**",
+                                    "/login/oauth2/code/**"
                             ).permitAll()
                             .anyRequest().authenticated()
                     )
                     .addFilterBefore(new ApiKeyAuthFilter(apiKey), UsernamePasswordAuthenticationFilter.class)
-                    .httpBasic(httpBasic -> {});
+                    .httpBasic(httpBasic -> {})
+                    .oauth2Login(oauth2 -> oauth2
+                            .loginPage("/login.html")
+                            .defaultSuccessUrl("/dashboard.html", true)
+                            .failureUrl("/login.html?error=true")
+                    );
         } else {
             http.authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
         }

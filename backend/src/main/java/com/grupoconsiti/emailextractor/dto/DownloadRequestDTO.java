@@ -24,6 +24,11 @@ public class DownloadRequestDTO {
     private List<String> attachmentIds;
 
     /**
+     * Optional: Full attachment objects with content (avoids re-downloading)
+     */
+    private List<JsonAttachmentDTO> attachments;
+
+    /**
      * Optional: Custom ZIP filename (without extension)
      */
     private String zipFilename;

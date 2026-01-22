@@ -2,6 +2,7 @@ package com.grupoconsiti.emailextractor.controller;
 
 import com.grupoconsiti.emailextractor.dto.*;
 import com.grupoconsiti.emailextractor.service.EmailService;
+import com.grupoconsiti.emailextractor.service.GmailService;
 import com.grupoconsiti.emailextractor.service.ZipService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -19,8 +20,12 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
@@ -40,7 +45,57 @@ import java.util.Map;
 public class EmailController {
 
     private final EmailService emailService;
+    private final GmailService gmailService;
     private final ZipService zipService;
+
+    /**
+     * Checks if the current user is authenticated via OAuth2.
+     */
+    private boolean isOAuth2Authenticated() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication instanceof OAuth2AuthenticationToken;
+    }
+
+    /**
+     * Get current authenticated user information.
+     */
+    @GetMapping("/user")
+    @Operation(summary = "Obtener información del usuario autenticado",
+            description = "Obtiene la información del usuario actualmente autenticado (OAuth2 o Basic Auth)")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Información del usuario obtenida exitosamente"),
+            @ApiResponse(responseCode = "401", description = "No autorizado")
+    })
+    public ResponseEntity<ApiResponseDTO<Map<String, Object>>> getUserInfo() {
+        log.info("GET /api/v1/user - Getting authenticated user info");
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Map<String, Object> userInfo = new HashMap<>();
+
+        if (authentication instanceof OAuth2AuthenticationToken) {
+            OAuth2AuthenticationToken oauthToken = (OAuth2AuthenticationToken) authentication;
+            var user = oauthToken.getPrincipal();
+
+            userInfo.put("name", user.getAttribute("name"));
+            userInfo.put("email", user.getAttribute("email"));
+            userInfo.put("picture", user.getAttribute("picture"));
+            userInfo.put("authType", "oauth2");
+            userInfo.put("provider", oauthToken.getAuthorizedClientRegistrationId());
+        } else {
+            // Basic Auth or API Key
+            userInfo.put("name", authentication.getName());
+            userInfo.put("email", authentication.getName());
+            userInfo.put("authType", "basic");
+            userInfo.put("picture", null);
+        }
+
+        ApiResponseDTO<Map<String, Object>> response = ApiResponseDTO.success(
+                userInfo,
+                "User information retrieved successfully"
+        );
+
+        return ResponseEntity.ok(response);
+    }
 
     /**
      * Health check endpoint.
@@ -68,6 +123,54 @@ public class EmailController {
     }
 
     /**
+     * Test endpoint - Get only 5 emails for debugging.
+     */
+    @GetMapping("/emails/test")
+    @Operation(summary = "Test endpoint - 5 correos para debug",
+            description = "Endpoint de prueba que devuelve solo 5 correos con logs detallados")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lista de correos de prueba obtenida exitosamente"),
+            @ApiResponse(responseCode = "401", description = "No autorizado")
+    })
+    public ResponseEntity<ApiResponseDTO<List<EmailDTO>>> getTestEmails() {
+        log.info("==== TEST ENDPOINT START ====");
+        log.info("GET /api/v1/emails/test - Fetching only 5 emails for debugging");
+
+        List<EmailDTO> emails;
+
+        // Use Gmail API if OAuth2 authenticated, otherwise use IMAP
+        if (isOAuth2Authenticated()) {
+            log.info("✓ Using Gmail API (OAuth2 authenticated)");
+            emails = gmailService.getEmailsWithJsonAttachments(0, 5, null, null);
+            log.info("✓ Gmail API returned {} emails", emails.size());
+        } else {
+            log.info("✓ Using IMAP (Basic Auth)");
+            emails = emailService.getEmailsWithJsonAttachments(0, 5, null, null);
+            log.info("✓ IMAP returned {} emails", emails.size());
+        }
+
+        // Log each email for debugging
+        for (int i = 0; i < emails.size(); i++) {
+            EmailDTO email = emails.get(i);
+            log.info("  Email {}: subject='{}', from='{}', attachments={}",
+                i + 1, email.getSubject(), email.getFrom(), email.getJsonAttachmentCount());
+        }
+
+        ApiResponseDTO<List<EmailDTO>> response = ApiResponseDTO.success(
+            emails,
+            "Test endpoint - returned " + emails.size() + " emails"
+        );
+
+        log.info("✓ Response created successfully");
+        log.info("  - status: {}", response.getStatus());
+        log.info("  - message: {}", response.getMessage());
+        log.info("  - data size: {}", response.getData() != null ? response.getData().size() : 0);
+        log.info("==== TEST ENDPOINT END ====");
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * List emails with JSON attachments.
      */
     @GetMapping("/emails")
@@ -86,19 +189,30 @@ public class EmailController {
             @Parameter(description = "Tamaño de página")
             @RequestParam(defaultValue = "20") int size,
 
-            @Parameter(description = "Fecha inicial (formato: yyyy-MM-dd'T'HH:mm:ss)")
+            @Parameter(description = "Fecha inicial (formato: yyyy-MM-dd)")
             @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fromDate,
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
 
-            @Parameter(description = "Fecha final (formato: yyyy-MM-dd'T'HH:mm:ss)")
+            @Parameter(description = "Fecha final (formato: yyyy-MM-dd)")
             @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime toDate
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate
     ) {
         log.info("GET /api/v1/emails - page: {}, size: {}, fromDate: {}, toDate: {}",
                 page, size, fromDate, toDate);
 
-        List<EmailDTO> emails = emailService.getEmailsWithJsonAttachments(page, size, fromDate, toDate);
-        long total = emailService.getTotalEmailsCount(fromDate, toDate);
+        List<EmailDTO> emails;
+        long total;
+
+        // Use Gmail API if OAuth2 authenticated, otherwise use IMAP
+        if (isOAuth2Authenticated()) {
+            log.info("Using Gmail API (OAuth2)");
+            emails = gmailService.getEmailsWithJsonAttachments(page, size, fromDate, toDate);
+            total = emails.size(); // Gmail API doesn't provide total count easily
+        } else {
+            log.info("Using IMAP");
+            emails = emailService.getEmailsWithJsonAttachments(page, size, fromDate, toDate);
+            total = emailService.getTotalEmailsCount(fromDate, toDate);
+        }
 
         ApiResponseDTO<List<EmailDTO>> response = ApiResponseDTO.success(emails, total, page, size);
 
@@ -120,13 +234,78 @@ public class EmailController {
             @Parameter(description = "ID del correo electrónico")
             @PathVariable String emailId
     ) {
-        log.info("GET /api/v1/emails/{}/attachments", emailId);
+        log.info("🔍 GET /api/v1/emails/{}/attachments", emailId);
 
-        List<JsonAttachmentDTO> attachments = emailService.getJsonAttachments(emailId);
+        List<JsonAttachmentDTO> attachments;
+
+        // Use Gmail API if OAuth2 authenticated, otherwise use IMAP
+        if (isOAuth2Authenticated()) {
+            log.info("✅ Using Gmail API to get attachments for email: {}", emailId);
+            attachments = gmailService.getJsonAttachments(emailId);
+        } else {
+            log.info("📧 Using IMAP to get attachments for email: {}", emailId);
+            attachments = emailService.getJsonAttachments(emailId);
+        }
+
+        // DEBUG: Log content status
+        log.info("📦 Returning {} attachments:", attachments.size());
+        for (JsonAttachmentDTO att : attachments) {
+            log.info("   - {}: content={}", att.getFilename(),
+                att.getContent() != null ? att.getContent().length() + " chars" : "NULL");
+        }
 
         ApiResponseDTO<List<JsonAttachmentDTO>> response = ApiResponseDTO.success(
                 attachments,
                 "Attachments retrieved successfully"
+        );
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Get specific JSON attachment content by email ID and attachment ID.
+     */
+    @GetMapping("/emails/{emailId}/attachments/{attachmentId}")
+    @Operation(summary = "Obtener adjunto JSON específico",
+            description = "Obtiene el contenido de un archivo JSON adjunto específico")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Adjunto obtenido exitosamente"),
+            @ApiResponse(responseCode = "404", description = "Adjunto no encontrado"),
+            @ApiResponse(responseCode = "401", description = "No autorizado")
+    })
+    public ResponseEntity<ApiResponseDTO<JsonAttachmentDTO>> getSpecificAttachment(
+            @Parameter(description = "ID del correo electrónico")
+            @PathVariable String emailId,
+
+            @Parameter(description = "ID del adjunto")
+            @PathVariable String attachmentId
+    ) {
+        log.info("GET /api/v1/emails/{}/attachments/{}", emailId, attachmentId);
+        log.info("Attachment ID received (length: {}): {}", attachmentId.length(), attachmentId);
+
+        // Try URL decoding just in case
+        String decodedAttachmentId = attachmentId;
+        try {
+            decodedAttachmentId = java.net.URLDecoder.decode(attachmentId, "UTF-8");
+            log.info("Attachment ID after URL decode: {}", decodedAttachmentId);
+        } catch (Exception e) {
+            log.warn("Could not URL decode attachment ID: {}", e.getMessage());
+        }
+
+        JsonAttachmentDTO attachment;
+
+        // Use Gmail API if OAuth2 authenticated, otherwise use IMAP
+        if (isOAuth2Authenticated()) {
+            log.info("Using Gmail API to get attachment: {}", decodedAttachmentId);
+            attachment = gmailService.getAttachmentPreview(emailId, decodedAttachmentId);
+        } else {
+            log.info("Using IMAP to get attachment: {}", decodedAttachmentId);
+            attachment = emailService.getAttachmentPreview(emailId, decodedAttachmentId);
+        }
+
+        ApiResponseDTO<JsonAttachmentDTO> response = ApiResponseDTO.success(
+                attachment,
+                "Attachment retrieved successfully"
         );
 
         return ResponseEntity.ok(response);
@@ -152,7 +331,16 @@ public class EmailController {
     ) {
         log.info("GET /api/v1/emails/{}/attachments/{}/preview", emailId, attachmentId);
 
-        JsonAttachmentDTO attachment = emailService.getAttachmentPreview(emailId, attachmentId);
+        JsonAttachmentDTO attachment;
+
+        // Use Gmail API if OAuth2 authenticated, otherwise use IMAP
+        if (isOAuth2Authenticated()) {
+            log.info("Using Gmail API for preview: {}", attachmentId);
+            attachment = gmailService.getAttachmentPreview(emailId, attachmentId);
+        } else {
+            log.info("Using IMAP for preview: {}", attachmentId);
+            attachment = emailService.getAttachmentPreview(emailId, attachmentId);
+        }
 
         ApiResponseDTO<JsonAttachmentDTO> response = ApiResponseDTO.success(
                 attachment,
@@ -185,11 +373,24 @@ public class EmailController {
         }
 
         // Generate ZIP file
-        byte[] zipBytes = zipService.createZipFromAttachments(
-                request.getAttachmentIds(),
-                request.getZipFilename(),
-                request.getIncludeManifest() != null ? request.getIncludeManifest() : true
-        );
+        byte[] zipBytes;
+
+        // Use fast mode if attachment objects are provided (content already loaded)
+        if (request.getAttachments() != null && !request.getAttachments().isEmpty()) {
+            log.info("Using FAST mode - attachments with content provided");
+            zipBytes = zipService.createZipFromAttachmentObjects(
+                    request.getAttachments(),
+                    request.getZipFilename(),
+                    request.getIncludeManifest() != null ? request.getIncludeManifest() : true
+            );
+        } else {
+            log.info("Using SLOW mode - fetching attachments by ID");
+            zipBytes = zipService.createZipFromAttachments(
+                    request.getAttachmentIds(),
+                    request.getZipFilename(),
+                    request.getIncludeManifest() != null ? request.getIncludeManifest() : true
+            );
+        }
 
         // Generate filename
         String filename = request.getZipFilename() != null && !request.getZipFilename().isEmpty()

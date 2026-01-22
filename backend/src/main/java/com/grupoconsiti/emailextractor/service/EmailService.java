@@ -3,6 +3,7 @@ package com.grupoconsiti.emailextractor.service;
 import com.grupoconsiti.emailextractor.dto.EmailDTO;
 import com.grupoconsiti.emailextractor.dto.JsonAttachmentDTO;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -20,7 +21,7 @@ public interface EmailService {
      * @param toDate Filter emails until this date (optional)
      * @return List of emails with JSON attachments
      */
-    List<EmailDTO> getEmailsWithJsonAttachments(int page, int size, LocalDateTime fromDate, LocalDateTime toDate);
+    List<EmailDTO> getEmailsWithJsonAttachments(int page, int size, LocalDate fromDate, LocalDate toDate);
 
     /**
      * Gets the total count of emails with JSON attachments.
@@ -29,7 +30,7 @@ public interface EmailService {
      * @param toDate Filter emails until this date (optional)
      * @return Total count of emails
      */
-    long getTotalEmailsCount(LocalDateTime fromDate, LocalDateTime toDate);
+    long getTotalEmailsCount(LocalDate fromDate, LocalDate toDate);
 
     /**
      * Retrieves JSON attachments from a specific email.

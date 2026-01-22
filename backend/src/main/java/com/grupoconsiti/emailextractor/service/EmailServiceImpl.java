@@ -16,6 +16,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
@@ -88,7 +89,7 @@ public class EmailServiceImpl implements EmailService {
     }
 
     @Override
-    public List<EmailDTO> getEmailsWithJsonAttachments(int page, int size, LocalDateTime fromDate, LocalDateTime toDate) {
+    public List<EmailDTO> getEmailsWithJsonAttachments(int page, int size, LocalDate fromDate, LocalDate toDate) {
         List<EmailDTO> emails = new ArrayList<>();
         Store store = null;
         Folder folder = null;
@@ -108,13 +109,13 @@ public class EmailServiceImpl implements EmailService {
                     if (fromDate != null || toDate != null) {
                         Date messageDate = message.getReceivedDate();
                         if (messageDate != null) {
-                            LocalDateTime msgDateTime = LocalDateTime.ofInstant(
-                                    messageDate.toInstant(), ZoneId.systemDefault());
+                            LocalDate msgDate = LocalDateTime.ofInstant(
+                                    messageDate.toInstant(), ZoneId.systemDefault()).toLocalDate();
 
-                            if (fromDate != null && msgDateTime.isBefore(fromDate)) {
+                            if (fromDate != null && msgDate.isBefore(fromDate)) {
                                 continue;
                             }
-                            if (toDate != null && msgDateTime.isAfter(toDate)) {
+                            if (toDate != null && msgDate.isAfter(toDate)) {
                                 continue;
                             }
                         }
@@ -161,7 +162,7 @@ public class EmailServiceImpl implements EmailService {
     }
 
     @Override
-    public long getTotalEmailsCount(LocalDateTime fromDate, LocalDateTime toDate) {
+    public long getTotalEmailsCount(LocalDate fromDate, LocalDate toDate) {
         Store store = null;
         Folder folder = null;
         long count = 0;
@@ -177,13 +178,13 @@ public class EmailServiceImpl implements EmailService {
                     if (fromDate != null || toDate != null) {
                         Date messageDate = message.getReceivedDate();
                         if (messageDate != null) {
-                            LocalDateTime msgDateTime = LocalDateTime.ofInstant(
-                                    messageDate.toInstant(), ZoneId.systemDefault());
+                            LocalDate msgDate = LocalDateTime.ofInstant(
+                                    messageDate.toInstant(), ZoneId.systemDefault()).toLocalDate();
 
-                            if (fromDate != null && msgDateTime.isBefore(fromDate)) {
+                            if (fromDate != null && msgDate.isBefore(fromDate)) {
                                 continue;
                             }
-                            if (toDate != null && msgDateTime.isAfter(toDate)) {
+                            if (toDate != null && msgDate.isAfter(toDate)) {
                                 continue;
                             }
                         }
@@ -217,7 +218,8 @@ public class EmailServiceImpl implements EmailService {
                 throw new ResourceNotFoundException("Email not found: " + emailId);
             }
 
-            attachments = extractJsonAttachments(message, false);
+            // Download content immediately to avoid URL encoding issues
+            attachments = extractJsonAttachments(message, true);
 
         } catch (MessagingException | IOException e) {
             log.error("Error retrieving attachments: {}", e.getMessage(), e);

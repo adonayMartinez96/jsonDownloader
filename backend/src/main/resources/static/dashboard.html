@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email JSON Extractor - Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            border-radius: 12px;
+            padding: 20px 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #667eea;
+        }
+
+        .user-details h2 {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 3px;
+        }
+
+        .user-details p {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .logout-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+
+        .logout-btn:hover {
+            background: #c82333;
+        }
+
+        /* Main Content */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+        }
+
+        /* Email Panel */
+        .email-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .panel-title {
+            font-size: 20px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        /* Filters */
+        .filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-input {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .filter-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+
+        .filter-btn:hover {
+            background: #5568d3;
+        }
+
+        /* Actions */
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .action-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+
+        .action-btn:hover {
+            background: #218838;
+        }
+
+        .action-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .action-btn.secondary {
+            background: #6c757d;
+        }
+
+        .action-btn.secondary:hover {
+            background: #5a6268;
+        }
+
+        /* Email Table */
+        .email-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        .email-table thead {
+            background: #f8f9fa;
+        }
+
+        .email-table th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .email-table td {
+            padding: 12px;
+            border-bottom: 1px solid #dee2e6;
+            color: #555;
+        }
+
+        .email-table tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .email-table input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .email-subject {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .badge {
+            background: #667eea;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .view-btn {
+            background: #17a2b8;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.3s;
+        }
+
+        .view-btn:hover {
+            background: #138496;
+        }
+
+        /* Stats Panel */
+        .stats-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-panel {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 15px;
+            }
+
+            .stat-card {
+                margin-bottom: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+
+            .stats-panel {
+                grid-template-columns: 1fr;
+            }
+
+            .email-table {
+                font-size: 12px;
+            }
+
+            .email-table th,
+            .email-table td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="user-info">
+                <img id="userAvatar" src="" alt="User Avatar" class="user-avatar" style="display: none;">
+                <div class="user-details">
+                    <h2 id="userName">Cargando...</h2>
+                    <p id="userEmail"></p>
+                </div>
+            </div>
+            <button class="logout-btn" onclick="logout()">Cerrar Sesión</button>
+        </div>
+
+        <div class="main-content">
+            <!-- Email Panel -->
+            <div class="email-panel">
+                <div class="panel-header">
+                    <h3 class="panel-title">Correos con Archivos JSON</h3>
+                </div>
+
+                <!-- Filters -->
+                <div class="filters">
+                    <input type="datetime-local" id="fromDate" class="filter-input" placeholder="Fecha desde">
+                    <input type="datetime-local" id="toDate" class="filter-input" placeholder="Fecha hasta">
+                    <button class="filter-btn" onclick="applyFilters()">Filtrar</button>
+                    <button class="filter-btn secondary" onclick="clearFilters()">Limpiar</button>
+                </div>
+
+                <!-- Actions -->
+                <div class="actions">
+                    <button class="action-btn secondary" onclick="selectAll()">Seleccionar Todos</button>
+                    <button class="action-btn" id="downloadBtn" onclick="downloadSelected()" disabled>
+                        Descargar Seleccionados (0)
+                    </button>
+                </div>
+
+                <!-- Email Table with Fixed Scroll -->
+                <div id="emailTableContainer" style="max-height: 600px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px;">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>Cargando correos...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Panel -->
+            <div class="stats-panel">
+                <div class="stat-card">
+                    <div class="stat-label">Total Correos</div>
+                    <div class="stat-value" id="totalEmails">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Archivos JSON</div>
+                    <div class="stat-value" id="totalJsonFiles">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Seleccionados</div>
+                    <div class="stat-value" id="selectedCount">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api/v1';
+        let allEmails = [];
+        let selectedAttachments = new Set();
+        let currentAttachments = []; // Store current attachments for preview
+
+        // Load user info on page load
+        async function loadUserInfo() {
+            console.log('🚀 [loadUserInfo] Iniciando carga de información del usuario...');
+            try {
+                console.log('📡 [loadUserInfo] Fetch a:', `${API_BASE}/user`);
+                const response = await fetch(`${API_BASE}/user`);
+                console.log('📥 [loadUserInfo] Respuesta recibida:', response.status, response.statusText);
+
+                const result = await response.json();
+                console.log('✅ [loadUserInfo] JSON parseado:', result);
+
+                if (result.status === 'success' && result.data) {
+                    const user = result.data;
+                    console.log('👤 [loadUserInfo] Datos del usuario:', user);
+
+                    document.getElementById('userName').textContent = user.name || user.email;
+                    document.getElementById('userEmail').textContent = user.email;
+
+                    if (user.picture) {
+                        const avatar = document.getElementById('userAvatar');
+                        avatar.src = user.picture;
+                        avatar.style.display = 'block';
+                    }
+                    console.log('✓ [loadUserInfo] Usuario cargado correctamente');
+                } else {
+                    console.error('❌ [loadUserInfo] Respuesta no válida:', result);
+                }
+            } catch (error) {
+                console.error('❌ [loadUserInfo] ERROR:', error);
+            }
+        }
+
+        // Progressive load: 10 first (fast), then rest in background
+        async function loadEmails(fromDate = null, toDate = null) {
+            console.log('🚀 [loadEmails] Carga progresiva iniciada...');
+
+            try {
+                // STEP 1: Load first 10 emails FAST
+                let url1 = `${API_BASE}/emails?page=0&size=10`;
+                if (fromDate) url1 += `&fromDate=${fromDate}`;
+                if (toDate) url1 += `&toDate=${toDate}`;
+
+                console.log('⚡ [FAST] Cargando primeros 10...');
+                const response1 = await fetch(url1);
+                const result1 = await response1.json();
+
+                if (result1.status === 'success' && result1.data) {
+                    allEmails = result1.data;
+                    console.log('✓ [FAST] Primeros 10 cargados:', allEmails.length);
+
+                    renderEmailTable(allEmails);
+                    updateStats();
+                }
+
+                // STEP 2: Load remaining emails in BACKGROUND
+                console.log('🔄 [BACKGROUND] Cargando resto de correos...');
+                let url2 = `${API_BASE}/emails?page=1&size=490`; // Skip first 10
+                if (fromDate) url2 += `&fromDate=${fromDate}`;
+                if (toDate) url2 += `&toDate=${toDate}`;
+
+                // Non-blocking background fetch
+                fetch(url2).then(res => res.json()).then(result2 => {
+                    if (result2.status === 'success' && result2.data && result2.data.length > 0) {
+                        // Append to existing emails
+                        allEmails = [...allEmails, ...result2.data];
+                        console.log('✓ [BACKGROUND] Total correos:', allEmails.length);
+
+                        renderEmailTable(allEmails);
+                        updateStats();
+                    }
+                }).catch(err => {
+                    console.error('⚠️ [BACKGROUND] Error cargando resto:', err);
+                });
+
+            } catch (error) {
+                console.error('❌ [loadEmails] ERROR:', error);
+                showError('Error al cargar los correos: ' + error.message);
+            }
+        }
+
+        // Render email table
+        function renderEmailTable(emails) {
+            console.log('🎨 [renderEmailTable] Iniciando render de tabla...');
+            console.log('   - Emails recibidos:', emails.length);
+
+            const container = document.getElementById('emailTableContainer');
+            console.log('   - Container encontrado:', container ? 'Sí' : 'No');
+
+            if (emails.length === 0) {
+                console.log('⚠️ [renderEmailTable] No hay correos, mostrando empty state');
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📧</div>
+                        <h3>No se encontraron correos</h3>
+                        <p>No hay correos con archivos JSON adjuntos en el rango seleccionado.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            console.log('✓ [renderEmailTable] Generando tabla HTML...');
+
+            let html = `
+                <table class="email-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 50px;"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll()"></th>
+                            <th>Asunto</th>
+                            <th>De</th>
+                            <th>Fecha</th>
+                            <th>JSONs</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            emails.forEach(email => {
+                const date = new Date(email.receivedDate).toLocaleDateString('es-ES', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+                html += `
+                    <tr>
+                        <td><input type="checkbox" class="email-checkbox" data-email-id="${email.id}" onchange="updateSelection()"></td>
+                        <td class="email-subject">${email.subject || 'Sin asunto'}</td>
+                        <td>${email.from}</td>
+                        <td>${date}</td>
+                        <td><span class="badge">${email.jsonAttachmentCount} archivo${email.jsonAttachmentCount > 1 ? 's' : ''}</span></td>
+                        <td><button class="view-btn" onclick="viewAttachments('${email.id}')">Ver JSON</button></td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                    </tbody>
+                </table>
+            `;
+
+            console.log('✓ [renderEmailTable] HTML generado, asignando a container...');
+            container.innerHTML = html;
+            console.log('✓ [renderEmailTable] Tabla renderizada correctamente con', emails.length, 'correos');
+        }
+
+        // Toggle select all
+        function toggleSelectAll() {
+            const selectAll = document.getElementById('selectAllCheckbox');
+            const checkboxes = document.querySelectorAll('.email-checkbox');
+
+            checkboxes.forEach(cb => {
+                cb.checked = selectAll.checked;
+            });
+
+            updateSelection();
+        }
+
+        // Select all emails
+        function selectAll() {
+            document.getElementById('selectAllCheckbox').checked = true;
+            toggleSelectAll();
+        }
+
+        // Update selection - Load attachments for checked emails
+        async function updateSelection() {
+            console.log('🔄 [updateSelection] Actualizando selección...');
+            selectedAttachments.clear();
+
+            const checkedBoxes = document.querySelectorAll('.email-checkbox:checked');
+            console.log('   - Correos seleccionados:', checkedBoxes.length);
+
+            // Load attachments for each selected email
+            const promises = [];
+            checkedBoxes.forEach(cb => {
+                const emailId = cb.dataset.emailId;
+                const email = allEmails.find(e => e.id === emailId);
+
+                if (email) {
+                    // If attachments not loaded yet, fetch them
+                    if (!email.attachments) {
+                        console.log('   - Cargando adjuntos para email:', emailId);
+                        promises.push(
+                            fetch(`${API_BASE}/emails/${emailId}/attachments`)
+                                .then(res => res.json())
+                                .then(result => {
+                                    if (result.status === 'success' && result.data) {
+                                        email.attachments = result.data;
+                                        result.data.forEach(att => {
+                                            selectedAttachments.add(att.id);
+                                        });
+                                        console.log('   ✓ Adjuntos cargados para', emailId, ':', result.data.length);
+                                    }
+                                })
+                                .catch(err => console.error('Error loading attachments:', err))
+                        );
+                    } else {
+                        // Already loaded, just add to selection
+                        email.attachments.forEach(att => {
+                            selectedAttachments.add(att.id);
+                        });
+                    }
+                }
+            });
+
+            // Wait for all attachments to load
+            if (promises.length > 0) {
+                console.log('   - Esperando carga de', promises.length, 'emails...');
+                await Promise.all(promises);
+                console.log('   ✓ Todos los adjuntos cargados');
+            }
+
+            const count = selectedAttachments.size;
+            console.log('   - Total adjuntos seleccionados:', count);
+
+            document.getElementById('selectedCount').textContent = count;
+            document.getElementById('downloadBtn').textContent = `Descargar Seleccionados (${count})`;
+            document.getElementById('downloadBtn').disabled = count === 0;
+        }
+
+        // View attachments for an email
+        async function viewAttachments(emailId) {
+            console.log('👁️ [viewAttachments] Cargando adjuntos para email:', emailId);
+            try {
+                const response = await fetch(`${API_BASE}/emails/${emailId}/attachments`);
+                console.log('📥 [viewAttachments] Respuesta recibida:', response.status);
+
+                const result = await response.json();
+                console.log('✅ [viewAttachments] JSON parseado:', result);
+
+                if (result.status === 'success' && result.data) {
+                    const attachments = result.data;
+                    console.log('📎 [viewAttachments] Adjuntos encontrados:', attachments.length);
+
+                    // DEBUG: Log each attachment details
+                    attachments.forEach((att, i) => {
+                        console.log(`   📄 Attachment ${i}: filename=${att.filename}, content=${att.content ? att.content.substring(0, 50) + '...' : 'NULL'}`);
+                    });
+
+                    // Store attachments globally for preview
+                    currentAttachments = attachments;
+
+                    // Create modal to show attachments
+                    let html = '<div style="max-height: 400px; overflow-y: auto;">';
+                    html += '<h3>Archivos JSON adjuntos:</h3>';
+                    html += '<ul style="list-style: none; padding: 0;">';
+
+                    attachments.forEach((att, index) => {
+                        html += `
+                            <li style="padding: 10px; margin: 5px 0; background: #f5f5f5; border-radius: 4px;">
+                                <strong>${index + 1}. ${att.filename}</strong><br>
+                                <small>Tamaño: ${formatBytes(att.size)}</small><br>
+                                <button onclick="previewJsonByIndex('${emailId}', ${index})" style="margin-top: 5px; padding: 5px 10px; background: #667eea; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                                    👁️ Ver contenido
+                                </button>
+                            </li>
+                        `;
+                    });
+
+                    html += '</ul></div>';
+
+                    showModal('Adjuntos JSON', html);
+                } else {
+                    console.error('❌ [viewAttachments] Respuesta inválida:', result);
+                    alert('Error al cargar los adjuntos');
+                }
+            } catch (error) {
+                console.error('❌ [viewAttachments] ERROR:', error);
+                alert('Error al cargar los adjuntos: ' + error.message);
+            }
+        }
+
+        // Preview JSON by index - NO API CALL, content is already loaded!
+        function previewJsonByIndex(emailId, index) {
+            console.log('📄 [previewJsonByIndex] Mostrando JSON por índice:', index);
+
+            const att = currentAttachments[index];
+            if (!att) {
+                alert('Adjunto no encontrado');
+                return;
+            }
+
+            console.log('   - Archivo:', att.filename);
+            console.log('   - Contenido presente:', att.content ? 'SÍ' : 'NO');
+
+            if (!att.content) {
+                alert('El contenido del JSON no está disponible');
+                return;
+            }
+
+            // Parse content if it's a string
+            let jsonContent;
+            if (typeof att.content === 'string') {
+                try {
+                    const parsed = JSON.parse(att.content);
+                    jsonContent = JSON.stringify(parsed, null, 2);
+                } catch(e) {
+                    console.warn('Content is not valid JSON, showing as plain text');
+                    jsonContent = att.content;
+                }
+            } else {
+                jsonContent = JSON.stringify(att.content, null, 2);
+            }
+
+            const html = `
+                <div style="max-height: 500px; overflow-y: auto;">
+                    <h4>${att.filename}</h4>
+                    <pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 4px; overflow-x: auto; font-size: 12px;">${jsonContent}</pre>
+                </div>
+            `;
+
+            showModal('Vista previa JSON', html);
+        }
+
+        // Show modal
+        function showModal(title, content) {
+            // Remove existing modal if any
+            const existing = document.getElementById('customModal');
+            if (existing) existing.remove();
+
+            const modal = document.createElement('div');
+            modal.id = 'customModal';
+            modal.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 10000;';
+
+            modal.innerHTML = `
+                <div style="background: white; padding: 20px; border-radius: 8px; max-width: 800px; width: 90%; max-height: 90vh; overflow: auto;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h2 style="margin: 0;">${title}</h2>
+                        <button onclick="closeModal()" style="background: #ef4444; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-weight: bold;">✕ Cerrar</button>
+                    </div>
+                    ${content}
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+
+            // Close on background click
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeModal();
+            });
+        }
+
+        // Close modal
+        function closeModal() {
+            const modal = document.getElementById('customModal');
+            if (modal) modal.remove();
+        }
+
+        // Download selected attachments
+        async function downloadSelected() {
+            if (selectedAttachments.size === 0) {
+                alert('Por favor seleccione al menos un correo');
+                return;
+            }
+
+            try {
+                const downloadBtn = document.getElementById('downloadBtn');
+                downloadBtn.disabled = true;
+                downloadBtn.textContent = 'Descargando...';
+
+                // Collect all attachment objects (not just IDs)
+                const attachmentObjects = [];
+                const checkedBoxes = document.querySelectorAll('.email-checkbox:checked');
+
+                checkedBoxes.forEach(cb => {
+                    const emailId = cb.dataset.emailId;
+                    const email = allEmails.find(e => e.id === emailId);
+
+                    if (email && email.attachments) {
+                        email.attachments.forEach(att => {
+                            attachmentObjects.push(att);
+                        });
+                    }
+                });
+
+                console.log('📦 [downloadSelected] Enviando', attachmentObjects.length, 'adjuntos con contenido');
+
+                const requestBody = {
+                    attachmentIds: Array.from(selectedAttachments),
+                    attachments: attachmentObjects,  // FAST MODE - content already loaded
+                    zipFilename: `json-attachments-${new Date().getTime()}`,
+                    includeManifest: true
+                };
+
+                const response = await fetch(`${API_BASE}/emails/download`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    console.log('✅ [downloadSelected] ZIP descargado:', blob.size, 'bytes');
+
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${requestBody.zipFilename}.zip`;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                } else {
+                    throw new Error('Error al descargar');
+                }
+
+                downloadBtn.disabled = false;
+                downloadBtn.textContent = `Descargar Seleccionados (${selectedAttachments.size})`;
+            } catch (error) {
+                console.error('Error downloading:', error);
+                alert('Error al descargar los archivos');
+                const downloadBtn = document.getElementById('downloadBtn');
+                downloadBtn.disabled = false;
+                downloadBtn.textContent = `Descargar Seleccionados (${selectedAttachments.size})`;
+            }
+        }
+
+        // Apply filters
+        function applyFilters() {
+            let fromDate = document.getElementById('fromDate').value;
+            let toDate = document.getElementById('toDate').value;
+
+            console.log('🔍 [applyFilters] Aplicando filtros...');
+            console.log('   - fromDate raw:', fromDate);
+            console.log('   - toDate raw:', toDate);
+
+            // Convert datetime-local format (YYYY-MM-DDTHH:MM) to date only (YYYY-MM-DD)
+            if (fromDate) {
+                fromDate = fromDate.split('T')[0];
+                console.log('   - fromDate converted:', fromDate);
+            }
+            if (toDate) {
+                toDate = toDate.split('T')[0];
+                console.log('   - toDate converted:', toDate);
+            }
+
+            loadEmails(fromDate || null, toDate || null);
+        }
+
+        // Clear filters
+        function clearFilters() {
+            console.log('🧹 [clearFilters] Limpiando filtros...');
+            document.getElementById('fromDate').value = '';
+            document.getElementById('toDate').value = '';
+
+            loadEmails();
+        }
+
+        // Update stats
+        function updateStats() {
+            const totalEmails = allEmails.length;
+            const totalJsonFiles = allEmails.reduce((sum, email) => sum + (email.jsonAttachmentCount || 0), 0);
+
+            document.getElementById('totalEmails').textContent = totalEmails;
+            document.getElementById('totalJsonFiles').textContent = totalJsonFiles;
+        }
+
+        // Format bytes
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        // Show error
+        function showError(message) {
+            const container = document.getElementById('emailTableContainer');
+            container.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">⚠️</div>
+                    <h3>Error</h3>
+                    <p>${message}</p>
+                </div>
+            `;
+        }
+
+        // Logout
+        function logout() {
+            if (confirm('¿Está seguro que desea cerrar sesión?')) {
+                window.location.href = '/logout';
+            }
+        }
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            console.log('========================================');
+            console.log('🚀 DASHBOARD INICIADO');
+            console.log('========================================');
+            console.log('Timestamp:', new Date().toISOString());
+            console.log('URL:', window.location.href);
+            console.log('API_BASE:', API_BASE);
+            console.log('----------------------------------------');
+
+            console.log('Iniciando carga de datos...');
+            loadUserInfo();
+            loadEmails(); // Load ALL emails
+        });
+    </script>
+</body>
+</html>
